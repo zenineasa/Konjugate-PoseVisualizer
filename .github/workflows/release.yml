@@ -53,7 +53,8 @@ jobs:
             - name: Sign the built package
               working-directory: konjugate-posevisualizer
               env:
-                  POSEVISUALIZER_SIGNING_PRIVATE_KEY: ${{ secrets.POSEVISUALIZER_SIGNING_PRIVATE_KEY }}
+                  POSEVISUALIZER_SIGNING_ECDSA_P521_KEY: ${{ secrets.POSEVISUALIZER_SIGNING_ECDSA_P521_KEY }}
+                  POSEVISUALIZER_SIGNING_ML_DSA_87_KEY: ${{ secrets.POSEVISUALIZER_SIGNING_ML_DSA_87_KEY }}
               run: node scripts/signPackage.mjs
             - name: Verify the signature against the registry
               working-directory: konjugate-posevisualizer

@@ -1,11 +1,13 @@
 /* Copyright © 2026 Zenin Easa Panthakkalakath */
 
 // Signs the built .kja in out/ under the konjugate.poseVisualizer namespace prefix (reserved in
-// Konjugate core's registry/ -- see that repo's docs/registry.md). The private key never lives
-// in this repo; it's read here from an environment variable so it can come from a CI secret
-// (see .github/workflows/release.yml) or a local, gitignored file for a manual release build.
+// Konjugate core's registry/ -- see that repo's docs/registry.md). The private keys never live
+// in this repo; they're read here from environment variables so they can come from CI secrets
+// (see .github/workflows/release.yml) or local, gitignored files for a manual release build.
 //
-// Usage: POSEVISUALIZER_SIGNING_PRIVATE_KEY="$(cat key.pem)" node scripts/signPackage.mjs
+// Usage: POSEVISUALIZER_SIGNING_ECDSA_P521_KEY="$(cat ecdsa-p521.private.pem)" \
+//        POSEVISUALIZER_SIGNING_ML_DSA_87_KEY="$(cat ml-dsa-87.private.pem)" node scripts/signPackage.mjs
+// (the two keys core's scripts/generateSigningKeys.mjs makes; a package is signed with both, post-quantum).
 
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -14,8 +16,8 @@ import { konjugateModule, repoRoot } from './konjugatePaths.mjs';
 
 const { signPackageArchive } = await import(pathToFileURL(konjugateModule('src/packageArchive.mjs')));
 
-const privateKey = process.env.POSEVISUALIZER_SIGNING_PRIVATE_KEY;
-if (!privateKey) throw new Error('POSEVISUALIZER_SIGNING_PRIVATE_KEY is not set -- nothing to sign with. See docs/registry.md in the Konjugate core repo for how a key is generated and registered.');
+const privateKeys = [process.env.POSEVISUALIZER_SIGNING_ECDSA_P521_KEY, process.env.POSEVISUALIZER_SIGNING_ML_DSA_87_KEY];
+if (!privateKeys.every(Boolean)) throw new Error('POSEVISUALIZER_SIGNING_ECDSA_P521_KEY and POSEVISUALIZER_SIGNING_ML_DSA_87_KEY must both be set: a package is signed with both. See docs/registry.md in the Konjugate core repository for how the keys are made and registered.');
 
 const outputDirectory = join(repoRoot, 'out');
 const targets = (await readdir(outputDirectory)).filter((name) => name.endsWith('.kja'));
@@ -23,7 +25,7 @@ if (targets.length === 0) throw new Error(`No .kja files found in ${outputDirect
 
 for (const name of targets) {
     const path = join(outputDirectory, name);
-    const signed = signPackageArchive(await readFile(path), { privateKey, prefix: 'konjugate.poseVisualizer' });
+    const signed = signPackageArchive(await readFile(path), { privateKeys, prefix: 'konjugate.poseVisualizer' });
     await writeFile(path, signed);
     console.log(`Signed ${name}`);
 }
